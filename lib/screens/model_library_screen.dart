@@ -24,7 +24,7 @@ class ModelLibraryScreen extends StatelessWidget {
   }
 }
 
-enum _Filter { all, downloaded, uncensored, custom }
+enum _Filter { all, downloaded, custom }
 
 class _ModelLibraryBody extends StatefulWidget {
   final bool showBackButton;
@@ -92,7 +92,6 @@ class _ModelLibraryBodyState extends State<_ModelLibraryBody> {
             children: [
               _chip(context, 'All', _Filter.all),
               _chip(context, 'Downloaded', _Filter.downloaded),
-              _chip(context, 'Uncensored', _Filter.uncensored),
               _chip(context, 'Custom', _Filter.custom),
             ],
           ),
@@ -115,14 +114,10 @@ class _ModelLibraryBodyState extends State<_ModelLibraryBody> {
                     .where((m) => downloaded.contains(m.filename))
                     .toList();
                 break;
-              case _Filter.uncensored:
-                filtered = allCatalog.where((m) => m.isUncensored).toList();
-                break;
               case _Filter.custom:
                 filtered = allCatalog.where((m) => m.isCustom).toList();
                 break;
               case _Filter.all:
-              default:
                 filtered = allCatalog;
             }
 
@@ -136,7 +131,7 @@ class _ModelLibraryBodyState extends State<_ModelLibraryBody> {
               });
             }
 
-            if (allCatalog.isEmpty) {
+            if (allCatalog.isEmpty && downloaded.isEmpty) {
               return Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -148,7 +143,8 @@ class _ModelLibraryBodyState extends State<_ModelLibraryBody> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'No models in catalog.',
+                      'No local models imported yet.\nTap Import to add a .gguf model.',
+                      textAlign: TextAlign.center,
                       style: TextStyle(color: context.textD, fontSize: 14),
                     ),
                   ],
@@ -156,7 +152,13 @@ class _ModelLibraryBodyState extends State<_ModelLibraryBody> {
               );
             }
 
-            if (filtered.isEmpty) {
+            final localOnly = (_filter == _Filter.all || _filter == _Filter.downloaded)
+                ? downloaded
+                    .where((f) => !allCatalog.any((m) => m.filename == f))
+                    .toList()
+                : <String>[];
+
+            if (filtered.isEmpty && localOnly.isEmpty) {
               return Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -180,19 +182,18 @@ class _ModelLibraryBodyState extends State<_ModelLibraryBody> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 // ── Local files not in catalog ──────────
-                if (_filter == _Filter.all ||
-                    _filter == _Filter.downloaded) ...[
-                  ...downloaded
-                      .where((f) => !allCatalog.any((m) => m.filename == f))
-                      .map((f) => _localFileCard(context, ctrl, f)),
+                if (localOnly.isNotEmpty) ...[
+                  ...localOnly.map((f) => _localFileCard(context, ctrl, f)),
                 ],
 
-                // ── Count ───────────────────────────────
-                _sectionTitle(
-                  context,
-                  '${_filter == _Filter.all ? "Available" : _filter.name[0].toUpperCase() + _filter.name.substring(1)} Models (${filtered.length})',
-                ),
-                const SizedBox(height: 12),
+                if (filtered.isNotEmpty) ...[
+                  // ── Count ───────────────────────────────
+                  _sectionTitle(
+                    context,
+                    '${_filter == _Filter.all ? "Available" : _filter.name[0].toUpperCase() + _filter.name.substring(1)} Models (${filtered.length})',
+                  ),
+                  const SizedBox(height: 12),
+                ],
 
                 // ── Model cards ─────────────────────────
                 ...List.generate(filtered.length, (index) {
@@ -562,7 +563,7 @@ class _ImportButton extends StatelessWidget {
               decoration: InputDecoration(
                 labelText: 'Model Name',
                 labelStyle: TextStyle(color: context.textD, fontSize: 13),
-                hintText: 'e.g. Mistral 7B Uncensored',
+                hintText: 'e.g. Custom Fine-Tuned 1.5B',
                 hintStyle: TextStyle(color: context.textD.withOpacity(0.5)),
                 filled: true,
                 fillColor: context.bgInput,
