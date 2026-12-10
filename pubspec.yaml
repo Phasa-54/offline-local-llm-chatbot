@@ -1,5 +1,5 @@
 name: portable_ai_flutter
-description: "Portable AI — Run uncensored local LLMs natively on any device."
+description: "Offline Local LLM Chatbot with local SQLite RAG."
 publish_to: 'none'
 version: 1.1.0+2
 
@@ -19,6 +19,10 @@ dependencies:
   # ── Local Storage ───────────────────────────────────────────────
   hive_flutter: ^1.1.0             # Hive with Flutter init helpers
   hive: ^2.2.3                     # Hive core key-value + box storage
+  sqflite: ^2.4.1                  # Local SQLite RAG knowledge base
+
+  # ── Local RAG Embeddings ────────────────────────────────────────
+  onnxruntime: ^1.4.1              # Local ONNX query embedding inference
 
   # ── Networking / Downloads ──────────────────────────────────────
   http: ^1.2.2                     # HTTP requests + model downloading
@@ -60,3 +64,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/models_catalog.json
+    - assets/rag_knowledge.db
+    - assets/embedder.onnx
+    - assets/vocab.txt

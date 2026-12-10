@@ -5,10 +5,12 @@ import '../models/chat_model.dart';
 import '../models/message_model.dart';
 import '../services/llm_service.dart';
 import '../services/chat_storage_service.dart';
+import '../services/rag_service.dart';
 
 class ChatController extends GetxController {
   final LlmService _llm = Get.find<LlmService>();
   final ChatStorageService _storage = Get.find<ChatStorageService>();
+  final RagService _rag = Get.find<RagService>();
 
   final chats = <ChatModel>[].obs;
   final activeChatId = RxnString();
@@ -104,11 +106,23 @@ class ChatController extends GetxController {
     chats.refresh();
 
     try {
+      final baseSystemPrompt = chat.systemPrompt.isNotEmpty
+          ? chat.systemPrompt
+          : systemPrompt.value;
+
+      String effectiveSystemPrompt = baseSystemPrompt;
+      if (_rag.isReady.value) {
+        final ragContext = await _rag.buildContextPrompt(text.trim());
+        if (ragContext.isNotEmpty) {
+          effectiveSystemPrompt = baseSystemPrompt.isNotEmpty
+              ? '$baseSystemPrompt\n\n$ragContext'
+              : ragContext;
+        }
+      }
+
       final stream = _llm.generate(
         messages: history,
-        systemPrompt: chat.systemPrompt.isNotEmpty
-            ? chat.systemPrompt
-            : systemPrompt.value,
+        systemPrompt: effectiveSystemPrompt,
         temperature: temperature.value,
       );
 

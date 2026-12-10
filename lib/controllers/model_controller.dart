@@ -36,6 +36,9 @@ class ModelController extends GetxController {
     final lastId = _storage.lastModelId;
     if (lastId.isNotEmpty) {
       selectedModelFilename.value = lastId;
+      if (_manager.downloadedModels.contains(lastId) && !_llm.isLoaded.value) {
+        Future.microtask(() => loadModel(lastId));
+      }
     }
 
     // Listen to LLM service loading state for progress

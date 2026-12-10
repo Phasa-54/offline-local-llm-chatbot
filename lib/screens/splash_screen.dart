@@ -10,6 +10,7 @@ import '../services/local_api_server_service.dart';
 import '../services/wakelock_service.dart';
 import '../services/log_service.dart';
 import '../services/background_optimizer_service.dart';
+import '../services/rag_service.dart';
 import '../routes/app_routes.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -40,6 +41,10 @@ class _SplashScreenState extends State<SplashScreen> {
       setState(() => _status = 'Loading model catalog...');
       log.info('Loading model catalog...', source: 'Splash');
       await Get.find<ModelManager>().init();
+
+      setState(() => _status = 'Loading knowledge base...');
+      log.info('Loading knowledge base...', source: 'Splash');
+      await Get.find<RagService>().init();
 
       setState(() => _status = 'Preparing AI engine...');
       log.info('Preparing AI engine...', source: 'Splash');
@@ -105,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 .scale(begin: const Offset(0.8, 0.8)),
             const SizedBox(height: 24),
             Text(
-              'Uncensored Local AI',
+              'Local AI Chatbot',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
@@ -115,7 +120,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ).animate().fadeIn(delay: 200.ms, duration: 600.ms),
             const SizedBox(height: 8),
             Text(
-              'Run uncensored LLMs natively on any device 🔓',
+              'Offline AI with local knowledge base',
               style: TextStyle(fontSize: 13, color: context.textM),
             ).animate().fadeIn(delay: 400.ms, duration: 600.ms),
             const SizedBox(height: 40),
